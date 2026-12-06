@@ -96,7 +96,11 @@ const $=id=>document.getElementById(id);
 const AR=n=>String(n).replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[d]);
 const ICONS=["💧","📚","🏃","🧘","🥗","😴","🕌","✍️","💪","🎯","🦷","🚭","🚶","💊","🧹","📵","☀️","❤️","🎨","🎧"],COLS=["#818cf8","#34d399","#f472b6","#fbbf24","#38bdf8","#fb923c"];
 const DN=["أحد","اثنين","ثلاثاء","أربعاء","خميس","جمعة","سبت"],MN=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+const safeC=c=>COLS.includes(c)?c:COLS[0],safeI=i=>ICONS.includes(i)?i:ICONS[0];
+const sanitizeH=h=>{if(!h||typeof h!=="object")return null;const l={};if(h.l&&typeof h.l==="object")Object.keys(h.l).forEach(k=>{if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&h.l[k])l[k]=1});return{n:String(h.n||"").slice(0,200),i:safeI(h.i),c:safeC(h.c),l}};
 let S;try{S=JSON.parse(localStorage.getItem("habits1")||"null")}catch(e){}S=S||{h:[]};
+if(Array.isArray(S.h))S.h=S.h.map(sanitizeH).filter(Boolean);else S={h:[]};
 const save=()=>localStorage.setItem("habits1",JSON.stringify(S));
 const dk=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const back=n=>{const d=new Date();d.setDate(d.getDate()-n);return d};
@@ -122,7 +126,7 @@ function openCal(i){calI=i;calD=new Date();calD.setDate(1);renderCal();$("calm")
 function renderCal(){const h=S.h[calI];if(!h)return;const y=calD.getFullYear(),m=calD.getMonth(),dim=new Date(y,m+1,0).getDate(),off=new Date(y,m,1).getDay(),now=new Date(),tk=dk(now);
   $("cti").textContent=h.i+" "+h.n+" · "+MN[m]+" "+AR(y);let html=DN.map(d=>`<em>${d.slice(0,3)}</em>`).join("");for(let k=0;k<off;k++)html+="<em></em>";let cnt=0,past=0;
   for(let d=1;d<=dim;d++){const dt=new Date(y,m,d),k=dk(dt),fut=dt>now&&k!=tk,on=!!h.l[k];if(on)cnt++;if(!fut)past++;
-   html+=`<button data-k="${k}" class="${k==tk?"td":""}" ${fut?"disabled":""} style="${on?"background:"+h.c+";color:#0f172a;font-weight:800":""}">${AR(d)}</button>`}
+   html+=`<button data-k="${k}" class="${k==tk?"td":""}" ${fut?"disabled":""} style="${on?"background:"+safeC(h.c)+";color:#0f172a;font-weight:800":""}">${AR(d)}</button>`}
   $("cg").innerHTML=html;$("cst").textContent=AR(cnt)+" يوم من "+AR(past)+" ("+AR(past?Math.round(cnt/past*100):0)+"٪)"}
 $("cg").onclick=e=>{const b=e.target.closest("button[data-k]");if(!b||b.disabled)return;const h=S.h[calI],k=b.dataset.k;if(h.l[k])delete h.l[k];else h.l[k]=1;save();award(true);render();renderCal()};
 $("cpv").onclick=()=>{calD.setMonth(calD.getMonth()-1);renderCal()};$("cnx").onclick=()=>{const n=new Date(calD);n.setMonth(n.getMonth()+1);if(n<=new Date()){calD=n;renderCal()}};
@@ -135,9 +139,9 @@ function render(){renderGam();
   $("mg").innerHTML=S.h.length&&done==S.h.length?'<div class="msg">🎉 خلصت كل عاداتك النهارده، برافو عليك!</div>':"";
   $("rg").style.width=(S.h.length?done/S.h.length*100:0)+"%";
   $("list").innerHTML=S.h.length?S.h.map((h,i)=>{
-    const wkh=[6,5,4,3,2,1,0].map(n=>{const d=back(n);return `<div class="d ${n==0?"t":""}" data-hi="${i}" data-dk="${dk(d)}">${DN[d.getDay()]}<i class="${h.l[dk(d)]?"on":""}" style="${h.l[dk(d)]?"background:"+h.c:""}"></i></div>`}).join("");
-    const heat=Array.from({length:42},(_,k)=>{const d=back(41-k);return `<i style="${h.l[dk(d)]?"background:"+h.c:""}"></i>`}).join("");
-    return `<div class="h"><div class="top"><div class="ic" style="background:${h.c}33">${h.i}</div><div class="nm"><b>${h.n.replace(/</g,"&lt;")}</b><span>🔥 ${AR(streak(h))} يوم · أفضل ${AR(best(h))}</span></div><button class="chk ${h.l[td]?"on":""}" data-i="${i}">${h.l[td]?"✓":""}</button></div><div class="week">${wkh}</div><div class="heat">${heat}</div><div class="pc">آخر ٣٠ يوم: ${AR(Math.round(Array.from({length:30},(_,k)=>h.l[dk(back(k))]?1:0).reduce((a,b)=>a+b,0)/30*100))}٪ · إجمالي ${AR(Object.keys(h.l).length)} يوم</div><button class="ed" data-cal="${i}">📅 التقويم</button><button class="ed" data-ed="${i}">تعديل</button><button class="del" data-del="${i}">حذف</button></div>`}).join(""):'<p style="text-align:center;color:#a5b4fc;margin:50px 0">مفيش عادات لسه. دوس "عادة جديدة" وابدأ.</p>';
+    const wkh=[6,5,4,3,2,1,0].map(n=>{const d=back(n);return `<div class="d ${n==0?"t":""}" data-hi="${i}" data-dk="${dk(d)}">${DN[d.getDay()]}<i class="${h.l[dk(d)]?"on":""}" style="${h.l[dk(d)]?"background:"+safeC(h.c):""}"></i></div>`}).join("");
+    const heat=Array.from({length:42},(_,k)=>{const d=back(41-k);return `<i style="${h.l[dk(d)]?"background:"+safeC(h.c):""}"></i>`}).join("");
+    return `<div class="h"><div class="top"><div class="ic" style="background:${safeC(h.c)}33">${safeI(h.i)}</div><div class="nm"><b>${esc(h.n)}</b><span>🔥 ${AR(streak(h))} يوم · أفضل ${AR(best(h))}</span></div><button class="chk ${h.l[td]?"on":""}" data-i="${i}">${h.l[td]?"✓":""}</button></div><div class="week">${wkh}</div><div class="heat">${heat}</div><div class="pc">آخر ٣٠ يوم: ${AR(Math.round(Array.from({length:30},(_,k)=>h.l[dk(back(k))]?1:0).reduce((a,b)=>a+b,0)/30*100))}٪ · إجمالي ${AR(Object.keys(h.l).length)} يوم</div><button class="ed" data-cal="${i}">📅 التقويم</button><button class="ed" data-ed="${i}">تعديل</button><button class="del" data-del="${i}">حذف</button></div>`}).join(""):'<p style="text-align:center;color:#a5b4fc;margin:50px 0">مفيش عادات لسه. دوس "عادة جديدة" وابدأ.</p>';
 }
 $("list").onclick=e=>{const c=e.target.closest(".chk"),d=e.target.closest("[data-del]");
   if(c){const h=S.h[+c.dataset.i],k=dk(new Date());if(h.l[k])delete h.l[k];else{h.l[k]=1;confetti(c)}save();award(true);render()}
@@ -162,7 +166,7 @@ function confetti(el){const c=$("cf"),x=c.getContext("2d");c.width=innerWidth;c.
   (function f(){x.clearRect(0,0,c.width,c.height);let a=0;P.forEach(p=>{p.vy+=.35;p.x+=p.vx;p.y+=p.vy;p.l-=.02;if(p.l>0){a=1;x.globalAlpha=p.l;x.fillStyle=p.c;x.fillRect(p.x,p.y,7,7)}});if(a)requestAnimationFrame(f);else x.clearRect(0,0,c.width,c.height)})()}
 $("exp").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:"application/json"}));a.download="habits-"+dk(new Date())+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
 $("imp").onclick=()=>$("impf").click();
-$("impf").onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{const o=JSON.parse(t);if(!o||!Array.isArray(o.h)||o.h.some(h=>!h||typeof h.n!="string"||!h.l||typeof h.l!="object"))throw 0;if(!confirm("هيتبدّل اللي عندك بالنسخة دي. متأكد؟"))return;S=o;save();render()}).catch(()=>alert("الملف مش نسخة صحيحة"));e.target.value=""};
+$("impf").onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{const o=JSON.parse(t);if(!o||!Array.isArray(o.h)||o.h.some(h=>!h||typeof h.n!="string"||!h.l||typeof h.l!="object"))throw 0;if(!confirm("هيتبدّل اللي عندك بالنسخة دي. متأكد؟"))return;S={h:o.h.map(sanitizeH).filter(Boolean)};save();render()}).catch(()=>alert("الملف مش نسخة صحيحة"));e.target.value=""};
 let lastD=dk(new Date());setInterval(()=>{if(dk(new Date())!=lastD){lastD=dk(new Date());render()}},30000);document.addEventListener("visibilitychange",()=>{if(!document.hidden&&dk(new Date())!=lastD){lastD=dk(new Date());render()}});
 if(location.search.includes("demo")&&!S.h.length){const mk=(n,i,c,p)=>{const l={};for(let k=0;k<45;k++)if(Math.random()<p||k<5&&p>.6)l[dk(back(k))]=1;return{n,i,c,l}};
   Math.random=(s=>()=>(s=(s*16807)%2147483647)/2147483647)(7);S.h=[mk("اشرب ٢ لتر مية","💧",COLS[4],.8),mk("اقرا ٢٠ صفحة","📚",COLS[0],.6),mk("تمرين","🏃",COLS[2],.45)];delete S.h[0].l[dk(back(0))]}
