@@ -82,6 +82,7 @@ canvas#cf{position:fixed;inset:0;pointer-events:none;z-index:9}
   <div class="lvl" id="lvl"></div><div id="mg"></div><div class="ring"><i id="rg" style="width:0"></i></div>
   <div class="bar2"><button id="exp">⬇️ نسخة احتياطية</button><button id="imp">⬆️ استرجاع</button><input type="file" id="impf" accept=".json,application/json" hidden></div>
   <div class="card2"><div class="bh"><span>🏅 الإنجازات</span><span id="bc"></span></div><div class="bgrid" id="bg"></div></div>
+  <div class="card2" id="mrep" style="display:none"></div>
   <div id="list"></div>
 </div>
 <div class="modal" id="calm"><div class="sheet"><div class="ch"><button id="cpv">›</button><b id="cti"></b><button id="cnx">‹</button></div><div class="cgrid" id="cg"></div><div class="pc" id="cst" style="text-align:center;margin-bottom:8px"></div><button class="del" id="ccl" style="width:100%">إغلاق</button></div></div>
@@ -131,7 +132,16 @@ function renderCal(){const h=S.h[calI];if(!h)return;const y=calD.getFullYear(),m
 $("cg").onclick=e=>{const b=e.target.closest("button[data-k]");if(!b||b.disabled)return;const h=S.h[calI],k=b.dataset.k;if(h.l[k])delete h.l[k];else h.l[k]=1;save();award(true);render();renderCal()};
 $("cpv").onclick=()=>{calD.setMonth(calD.getMonth()-1);renderCal()};$("cnx").onclick=()=>{const n=new Date(calD);n.setMonth(n.getMonth()+1);if(n<=new Date()){calD=n;renderCal()}};
 $("ccl").onclick=()=>$("calm").classList.remove("on");$("calm").onclick=e=>{if(e.target==$("calm"))$("calm").classList.remove("on")};
-function render(){renderGam();
+function renderMonth(){const el=$("mrep");if(!S.h.length){el.style.display="none";return}el.style.display="";
+  const now=new Date(),y=now.getFullYear(),m=now.getMonth(),dim=new Date(y,m+1,0).getDate(),elapsed=now.getDate();
+  const pref=y+"-"+String(m+1).padStart(2,"0")+"-";
+  const per=S.h.map(h=>{const done=Object.keys(h.l).filter(k=>k.startsWith(pref)).length;return{h,done,pct:elapsed?Math.round(done/elapsed*100):0}});
+  const total=per.reduce((a,x)=>a+x.done,0),possible=S.h.length*elapsed;
+  let perfect=0;for(let d=1;d<=elapsed;d++){const k=pref+String(d).padStart(2,"0");if(S.h.every(h=>h.l[k]))perfect++}
+  const bestH=per.slice().sort((a,b)=>b.pct-a.pct)[0];
+  const rows=per.map(x=>`<div style="display:flex;align-items:center;gap:8px;margin:6px 0"><span>${safeI(x.h.i)}</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.h.n)}</span><span style="flex:0 0 90px;height:8px;background:#ffffff22;border-radius:6px;overflow:hidden"><i style="display:block;height:100%;width:${x.pct}%;background:${safeC(x.h.c)}"></i></span><b>${AR(x.pct)}٪</b><span style="color:#a5b4fc;font-size:12px">${AR(x.done)}/${AR(elapsed)}</span></div>`).join("");
+  el.innerHTML=`<div class="bh"><span>📊 تقرير ${MN[m]} ${AR(y)}</span><span>${AR(total)} إتمام</span></div><div class="pc" style="margin-top:2px">نسبة الشهر لحد النهارده: ${AR(possible?Math.round(total/possible*100):0)}٪ · أيام كاملة: ${AR(perfect)} من ${AR(elapsed)}${bestH?` · أقوى عادة: ${safeI(bestH.h.i)} ${esc(bestH.h.n)} (${AR(bestH.pct)}٪)`:""}</div>${rows}`}
+function render(){renderGam();renderMonth();
   const t=new Date();$("date").textContent=DN[t.getDay()]+" "+AR(t.getDate())+" "+MN[t.getMonth()];
   const td=dk(t);let done=0;S.h.forEach(h=>{if(h.l[td])done++});
   let wk=0,wt=0;S.h.forEach(h=>{for(let i=0;i<7;i++){wt++;if(h.l[dk(back(i))])wk++}});
