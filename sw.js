@@ -1,5 +1,5 @@
 // service worker — التحديثات توصل للمستخدم على طول، والأوفلاين لسه شغال
-const CACHE = 'habits-tracker-app-v7';
+const CACHE = 'habits-tracker-app-v8';
 const PREFIX = 'habits-tracker-app-';
 const CORE = ['./', './index.html'];
 function isOwnCache(k) { return k.startsWith(PREFIX) && k !== CACHE; }
